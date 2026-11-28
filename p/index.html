@@ -27,6 +27,10 @@
   a.btn { display:flex; align-items:center; justify-content:center; height:54px; border-radius:14px; font-weight:700; font-size:16px; text-decoration:none; }
   a.btn.buy { display:none; height:66px; font-size:21px; font-weight:800; background:var(--o); color:var(--ink); gap:10px; box-shadow:0 8px 20px rgba(242,163,58,.4); }
   p.buynote { display:none; margin:-4px 0 2px; text-align:center; color:var(--muted); font-size:13px; }
+  /* Discuter sur le WhatsApp du vendeur (le numéro n'est jamais écrit dans la page) */
+  a.btn.wa { display:none; height:60px; font-size:18px; font-weight:800; background:#25D366; color:#fff; gap:10px; box-shadow:0 8px 20px rgba(37,211,102,.35); cursor:pointer; }
+  a.btn.wa svg { width:26px; height:26px; flex:none; }
+  p.wanote { display:none; margin:-4px 0 2px; text-align:center; color:var(--muted); font-size:13px; }
   a.primary { background:var(--g); color:#fff; }
   a.secondary { border:1.5px solid var(--g); color:var(--g); }
   p.note { margin:0; text-align:center; color:var(--muted); font-size:13px; }
@@ -100,6 +104,8 @@ fbq('init','1648918213696790');fbq('track','PageView');
   <div class="actions">
     <a class="btn buy" id="buy">🛒 Commander</a>
     <p class="buynote" id="buynote">Pas besoin de compte · tu paies à la livraison</p>
+    <a class="btn wa" id="wa" role="button"><svg viewBox="0 0 32 32" fill="#fff" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7a.6.6 0 0 0 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8.9 3.8.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.2-.3-.3-.5-.4z"/></svg><span id="waText">Discuter sur WhatsApp</span></a>
+    <p class="wanote" id="wanote">Réponse directe du vendeur</p>
     <a class="btn primary" id="open">Discuter avec le vendeur sur Ferekan</a>
     <a class="btn secondary" id="download">Télécharger l’application</a>
     <p class="note" id="webnote" style="display:none">ou <a id="weblink" style="color:var(--g);font-weight:700">continuer sur la version web</a>, sans rien installer</p>
@@ -170,7 +176,7 @@ fbq('init','1648918213696790');fbq('track','PageView');
     if (!b) { b = document.createElement('pre'); b.id = 'dbg'; b.style.cssText = 'white-space:pre-wrap;font-size:12px;background:#14181F;color:#FDE7C8;padding:10px;margin:10px;border-radius:10px'; document.body.appendChild(b); }
     b.textContent += msg + '\n';
   } : null;
-  if (dbg) dbg('Version page : 2026-11-25d · ' + SB_URL.replace(/^https:\/\//, '') + ' · clé ' + SB_KEY.slice(0, 14) + '…');
+  if (dbg) dbg('Version page : 2026-11-28a · ' + SB_URL.replace(/^https:\/\//, '') + ' · clé ' + SB_KEY.slice(0, 14) + '…');
   function sbHeaders(extra) {
     var h = { apikey: SB_KEY };
     if (/^eyJ/.test(SB_KEY)) h.Authorization = 'Bearer ' + SB_KEY;
@@ -196,6 +202,32 @@ fbq('init','1648918213696790');fbq('track','PageView');
       return r.ok ? r.json() : {};
     });
   }
+  // Bouton WhatsApp : le lien du vendeur est demandé au clic (et le contact est compté pour sa pub)
+  function showWhatsApp(shopName) {
+    var wa = document.getElementById('wa');
+    var busy = false;
+    wa.style.display = 'flex';
+    var note = document.getElementById('wanote');
+    note.textContent = 'Réponse directe du vendeur' + (shopName ? ' · ' + shopName : '');
+    note.style.display = 'block';
+    wa.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      if (busy) return;
+      busy = true;
+      var label = document.getElementById('waText');
+      label.textContent = 'Ouverture de WhatsApp…';
+      try { fbq('track', 'Contact', { content_ids: [productId || serviceId] }); } catch (e) { /* pixel bloqué */ }
+      var boostId = (q.get('utm_campaign') || '').replace(/[^0-9a-f-]/gi, '').slice(0, 36);
+      var params = 'contact=' + (serviceId ? 'service' : 'product') + '&id=' + (productId || serviceId) + (boostId ? '&b=' + boostId : '');
+      fetch(SB_URL + '/functions/v1/public-preview?' + params).then(function (r) { return r.ok ? r.json() : {}; }).then(function (r) {
+        busy = false;
+        label.textContent = 'Discuter sur WhatsApp';
+        if (r && r.url && /^https:\/\/wa\.me\//.test(r.url)) location.href = r.url;
+        else label.textContent = 'WhatsApp indisponible · utilise Commander';
+      }).catch(function () { busy = false; label.textContent = 'Pas de connexion · réessaie'; });
+    });
+  }
+
   if (productId || serviceId) {
     preview(serviceId ? 'service=' + serviceId : 'product=' + productId).then(function (res) {
       var x = res && res.item;
@@ -206,6 +238,7 @@ fbq('init','1648918213696790');fbq('track','PageView');
         : Number(n || 0).toLocaleString('fr-FR') + ' FCFA';
       var shopName2 = x.shops && x.shops.name;
       fill(x.title, priceText, shopName2 ? (serviceId ? 'Proposé par ' : 'Vendu par ') + shopName2 : '', x.photos || []);
+      if (x.wa) showWhatsApp(shopName2);
     }).catch(function (e) { if (dbg) dbg('Erreur réseau · ' + (e && e.message)); });
   }
 
