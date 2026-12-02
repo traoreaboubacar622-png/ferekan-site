@@ -176,7 +176,7 @@ fbq('init','1648918213696790');fbq('track','PageView');
     if (!b) { b = document.createElement('pre'); b.id = 'dbg'; b.style.cssText = 'white-space:pre-wrap;font-size:12px;background:#14181F;color:#FDE7C8;padding:10px;margin:10px;border-radius:10px'; document.body.appendChild(b); }
     b.textContent += msg + '\n';
   } : null;
-  if (dbg) dbg('Version page : 2026-11-28a · ' + SB_URL.replace(/^https:\/\//, '') + ' · clé ' + SB_KEY.slice(0, 14) + '…');
+  if (dbg) dbg('Version page : 2026-12-02a · ' + SB_URL.replace(/^https:\/\//, '') + ' · clé ' + SB_KEY.slice(0, 14) + '…');
   function sbHeaders(extra) {
     var h = { apikey: SB_KEY };
     if (/^eyJ/.test(SB_KEY)) h.Authorization = 'Bearer ' + SB_KEY;
@@ -239,6 +239,16 @@ fbq('init','1648918213696790');fbq('track','PageView');
       var shopName2 = x.shops && x.shops.name;
       fill(x.title, priceText, shopName2 ? (serviceId ? 'Proposé par ' : 'Vendu par ') + shopName2 : '', x.photos || []);
       if (x.wa) showWhatsApp(shopName2);
+      // Produit digital (ebook, formation…) : achat immédiat sur la version web (jamais dans l'app Android)
+      if (productId && x.kind === 'digital') {
+        var b = document.getElementById('buy');
+        b.href = new URL('../app/product/' + productId + '?commander=1' + (refCode ? '&ref=' + refCode : ''), location.href).href;
+        b.textContent = '⚡ Acheter et télécharger';
+        var bn = document.getElementById('buynote');
+        bn.textContent = 'Paiement Orange Money · fichier reçu tout de suite';
+        var st = document.getElementById('stock');
+        if (st) st.style.display = 'none';
+      }
     }).catch(function (e) { if (dbg) dbg('Erreur réseau · ' + (e && e.message)); });
   }
 
@@ -374,7 +384,9 @@ fbq('init','1648918213696790');fbq('track','PageView');
       if (prods.rows.length) {
         var grid = document.getElementById('sGrid');
         prods.rows.forEach(function (x) {
-          var a = el('a', 'it'); a.href = linkFor('product/' + x.id);
+          var a = el('a', 'it');
+          // Produit digital : page web (achat en ligne), pas l'app Android
+          a.href = x.kind === 'digital' ? new URL('../app/product/' + x.id + (refCode ? '?ref=' + refCode : ''), location.href).href : linkFor('product/' + x.id);
           a.appendChild(pic(x.photos && x.photos[0], '', x.title));
           a.appendChild(el('b', '', x.title)); a.appendChild(el('span', '', fcfa(x.price_xof)));
           grid.appendChild(a);
