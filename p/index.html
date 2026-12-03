@@ -62,6 +62,50 @@
   main.shopmode .actions { position:sticky; bottom:0; background:#fff; border-top:1px solid #E4E6EA; padding:10px 18px 12px; gap:6px; }
   main.shopmode .actions p.note:last-child { display:none; }
   #shopView a.btn.secondary { margin:4px 18px 18px; }
+
+  /* ── Commande rapide (sur la page, sans charger l'app) ── */
+  #qo { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:flex-end; justify-content:center; z-index:50; }
+  #qo.on { display:flex; }
+  #qo .sh { background:#fff; width:100%; max-width:560px; max-height:94vh; overflow:auto; border-radius:22px 22px 0 0; padding:16px 16px 22px; }
+  #qo .hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  #qo .hd b { font-size:20px; }
+  #qo .x { font-size:24px; color:var(--muted); background:none; border:0; padding:4px 8px; cursor:pointer; }
+  #qo .mini { display:flex; gap:10px; align-items:center; border:1px solid #E4E6EA; border-radius:14px; padding:8px; }
+  #qo .mini img { width:56px; height:56px; border-radius:10px; object-fit:cover; background:#F4F5F7; }
+  #qo .mini .t { flex:1; font-weight:800; font-size:15px; }
+  #qo .mini .p { color:var(--g); font-weight:900; }
+  #qo .qty { display:flex; align-items:center; gap:8px; }
+  #qo .qty button { width:36px; height:36px; border-radius:10px; border:1.5px solid #E4E6EA; background:#fff; font-size:20px; font-weight:800; }
+  #qo .qty span { min-width:22px; text-align:center; font-weight:900; font-size:17px; }
+  #qo label { display:block; font-weight:800; font-size:14px; margin:12px 0 6px; }
+  #qo input[type=text], #qo input[type=tel], #qo textarea { width:100%; box-sizing:border-box; height:52px; border:1.5px solid #E1E4E8; border-radius:14px; padding:0 14px; font-size:17px; font-family:inherit; }
+  #qo textarea { height:76px; padding:10px 14px; resize:none; }
+  #qo .bad { border-color:#E5484D !important; background:#FFF5F5; }
+  #qo .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  #qo .chip { border:1.5px solid #E4E6EA; border-radius:999px; padding:8px 14px; font-weight:700; background:#fff; font-size:14px; }
+  #qo .chip.on { border-color:var(--g); background:#E7F6EE; color:var(--g); }
+  #qo .modes { display:flex; gap:10px; }
+  #qo .mode { flex:1; border:2px solid #E4E6EA; border-radius:14px; padding:12px 6px; text-align:center; font-weight:800; background:#fff; font-size:14px; }
+  #qo .mode.on { border-color:var(--g); background:#F1FAF6; color:var(--g); }
+  #qo .mic { display:flex; align-items:center; gap:14px; border:2px dashed #E5484D; background:#FFF6F6; border-radius:16px; padding:12px; width:100%; text-align:left; cursor:pointer; }
+  #qo .mic i { width:58px; height:58px; border-radius:50%; background:#E5484D; color:#fff; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:28px; flex:none; box-shadow:0 6px 16px rgba(229,72,77,.4); }
+  #qo .mic.rec i { animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { transform:scale(1.12); } }
+  #qo .mic b { display:block; color:#C2363B; font-size:17px; }
+  #qo .mic small { color:var(--muted); font-size:13px; }
+  #qo .alt { text-align:center; font-size:13px; color:var(--muted); margin-top:6px; }
+  #qo .alt a { color:var(--g); font-weight:700; text-decoration:underline; cursor:pointer; }
+  #qo .tot { background:#F7F8F9; border-radius:14px; padding:10px 12px; margin-top:12px; font-size:14px; }
+  #qo .tot div { display:flex; justify-content:space-between; padding:2px 0; }
+  #qo .tot .big { font-size:20px; font-weight:900; }
+  #qo .go { width:100%; height:62px; border:0; border-radius:18px; background:var(--g); color:#fff; font-size:18px; font-weight:900; margin-top:14px; cursor:pointer; }
+  #qo .go:disabled { opacity:.7; }
+  #qo .err { color:#C2363B; font-weight:700; margin-top:10px; font-size:14px; }
+  #qo .small { text-align:center; font-size:12px; color:var(--muted); margin-top:8px; }
+  #qo .ok { text-align:center; padding:16px 6px; }
+  #qo .ok .c { font-size:56px; }
+  #qo .ok h3 { font-size:23px; margin:8px 0; }
+  #qo .ok p { color:var(--muted); font-size:15px; line-height:1.45; }
 </style>
 <!-- Pixel Meta : mesure anonyme des visites venues des publicités (voir la politique de confidentialité) -->
 <script>
@@ -112,10 +156,42 @@ fbq('init','1648918213696790');fbq('track','PageView');
     <p class="note">Achetez et discutez avec les commerçants, même en vocal.</p>
   </div>
 </main>
+<div id="qo" role="dialog" aria-modal="true" aria-label="Commander">
+  <div class="sh" id="qoSheet">
+    <div id="qoForm">
+      <div class="hd"><b>🛒 Ta commande</b><button class="x" id="qoClose" aria-label="Fermer">✕</button></div>
+      <div class="mini"><img id="qoImg" alt=""><div class="t"><div id="qoTitle"></div><div class="p" id="qoPrice"></div></div>
+        <div class="qty"><button id="qoMinus" aria-label="Moins">−</button><span id="qoQty">1</span><button id="qoPlus" aria-label="Plus">+</button></div></div>
+      <div id="qoSizesBox" style="display:none"><label>📏 Taille</label><div class="chips" id="qoSizes"></div></div>
+      <div id="qoColorsBox" style="display:none"><label>🎨 Couleur</label><div class="chips" id="qoColors"></div></div>
+      <label for="qoName">👤 Ton prénom</label><input type="text" id="qoName" placeholder="Ex. Awa" maxlength="60" autocomplete="given-name">
+      <label for="qoPhone">📞 Ton numéro</label><input type="tel" id="qoPhone" placeholder="76 12 34 56" maxlength="20" autocomplete="tel">
+      <div class="modes" id="qoModes" style="margin-top:12px"><button class="mode on" data-m="delivery">🚚<br>Me livrer</button><button class="mode" data-m="pickup" id="qoPickup">🏪<br>Je viens chercher</button></div>
+      <div id="qoAddrBox">
+        <label>📍 Où te livrer ?</label>
+        <button class="mic" id="qoMic" type="button"><i>🎙️</i><span><b id="qoMicT">Appuie et parle</b><small id="qoMicS">Dis ton quartier et un repère, en bambara ou en français</small></span></button>
+        <audio id="qoAudio" controls style="display:none;width:100%;margin-top:8px"></audio>
+        <div class="alt">ou <a id="qoWrite">écrire l’adresse</a></div>
+        <textarea id="qoAddr" placeholder="Quartier, rue, repère (ex. près de la pharmacie…)" maxlength="300" style="display:none;margin-top:8px"></textarea>
+      </div>
+      <div class="tot"><div><span>Article(s)</span><span id="qoSub"></span></div><div id="qoFeeRow"><span>🚚 Livraison</span><span id="qoFee"></span></div><div class="big"><span>Total</span><span id="qoTotal"></span></div></div>
+      <div class="err" id="qoErr" style="display:none"></div>
+      <button class="go" id="qoGo">✅ Commander · payer à la livraison</button>
+      <div class="small">Pas besoin de compte. Le vendeur t’appelle pour confirmer.</div>
+    </div>
+    <div class="ok" id="qoOk" style="display:none">
+      <div class="c">🎉</div><h3>Commande envoyée !</h3>
+      <p id="qoOkText"></p>
+      <a class="btn primary" id="qoOkApp" style="margin-top:14px">Suivre ma commande</a>
+      <button class="x" id="qoOkClose" style="margin-top:8px;font-size:15px;font-weight:700">Fermer</button>
+    </div>
+  </div>
+</div>
+
 <script>
   // Téléchargement Android : APK tant que Ferekan n'est pas publiée sur le Play Store.
   // Au lancement public : mettre PLAY_STORE_PUBLIC = true.
-  var PLAY_STORE_PUBLIC = false;
+  var PLAY_STORE_PUBLIC = true;
   var PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.ferekan.app';
   var APK_URL = 'https://github.com/traoreaboubacar622-png/ferekan-site/releases/latest';
   var DOWNLOAD_URL = PLAY_STORE_PUBLIC ? PLAY_STORE_URL : APK_URL;
@@ -176,7 +252,7 @@ fbq('init','1648918213696790');fbq('track','PageView');
     if (!b) { b = document.createElement('pre'); b.id = 'dbg'; b.style.cssText = 'white-space:pre-wrap;font-size:12px;background:#14181F;color:#FDE7C8;padding:10px;margin:10px;border-radius:10px'; document.body.appendChild(b); }
     b.textContent += msg + '\n';
   } : null;
-  if (dbg) dbg('Version page : 2026-12-02a · ' + SB_URL.replace(/^https:\/\//, '') + ' · clé ' + SB_KEY.slice(0, 14) + '…');
+  if (dbg) dbg('Version page : 2026-12-03a · ' + SB_URL.replace(/^https:\/\//, '') + ' · clé ' + SB_KEY.slice(0, 14) + '…');
   function sbHeaders(extra) {
     var h = { apikey: SB_KEY };
     if (/^eyJ/.test(SB_KEY)) h.Authorization = 'Bearer ' + SB_KEY;
@@ -232,6 +308,8 @@ fbq('init','1648918213696790');fbq('track','PageView');
     preview(serviceId ? 'service=' + serviceId : 'product=' + productId).then(function (res) {
       var x = res && res.item;
       if (!x) return;
+      // Commande rapide sur cette page (sans charger l'app) : données + clé publique
+      if (productId && res.k && x.kind !== 'digital') window.QO = { item: x, k: res.k };
       var n = serviceId ? x.price_from_xof : x.price_xof;
       var priceText = serviceId
         ? (n != null ? 'À partir de ' + Number(n).toLocaleString('fr-FR') + ' FCFA' : 'Prix sur devis')
@@ -409,6 +487,235 @@ fbq('init','1648918213696790');fbq('track','PageView');
       }
     }).catch(function () { /* on garde l'affichage simple */ });
   }
+</script>
+
+<script>
+// ── Commande rapide sur la page (sans charger l'app Ferekan) ──
+// Compte invité (anonyme) créé ici, puis la même commande que dans l'app (place_order) :
+// stock, prix, frais et limites anti-abus vérifiés par le serveur. Session gardée pour l'app web.
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var buyBtn = $('buy');
+  if (!buyBtn) return;
+  var REF = (SB_URL.match(/^https:\/\/([^.]+)\./) || [])[1] || '';
+  var STORE = 'sb-' + REF + '-auth-token';
+  var VOICE_ADDRESS = '📍 Adresse donnée en vocal (à écouter dans la commande)';
+  var st = { qty: 1, size: null, color: null, mode: 'delivery', voice: null, rec: null, busy: false };
+  var it = null, K = null;
+  var fcfa = function (n) { return Number(n || 0).toLocaleString('fr-FR').replace(/ | /g, ' ') + ' FCFA'; };
+
+  function normPhone(v) {
+    var d = String(v || '').replace(/\D/g, '');
+    if (d.indexOf('00') === 0) d = d.slice(2);
+    if (d.length === 8) d = '223' + d;
+    return d.length >= 10 && d.length <= 15 ? d : null;
+  }
+  function totals() {
+    var sub = it.price_xof * st.qty;
+    var dv = it.delivery || {};
+    var fee = st.mode === 'pickup' ? 0 : (dv.free_from != null && sub >= dv.free_from ? 0 : (dv.fee || 0));
+    $('qoSub').textContent = fcfa(sub);
+    $('qoFee').textContent = fee === 0 ? 'Gratuite' : fcfa(fee);
+    $('qoFeeRow').style.display = st.mode === 'pickup' ? 'none' : 'flex';
+    $('qoTotal').textContent = fcfa(sub + fee);
+    $('qoGo').textContent = '✅ Commander · payer ' + (st.mode === 'pickup' ? 'au retrait' : 'à la livraison');
+    return sub + fee;
+  }
+  function chips(boxId, listId, values, key) {
+    if (!values || !values.length) return;
+    $(boxId).style.display = 'block';
+    var box = $(listId); box.innerHTML = '';
+    values.forEach(function (v) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = v;
+      b.onclick = function () { st[key] = v; [].forEach.call(box.children, function (c) { c.classList.toggle('on', c === b); }); };
+      box.appendChild(b);
+    });
+    if (values.length === 1) box.children[0].click();
+  }
+  function err(m) { var e = $('qoErr'); e.textContent = m || ''; e.style.display = m ? 'block' : 'none'; }
+
+  function openSheet() {
+    it = window.QO.item; K = window.QO.k;
+    $('qoTitle').textContent = it.title;
+    $('qoPrice').textContent = fcfa(it.price_xof);
+    if (it.photos && it.photos[0]) $('qoImg').src = it.photos[0];
+    chips('qoSizesBox', 'qoSizes', it.sizes, 'size');
+    chips('qoColorsBox', 'qoColors', it.colors, 'color');
+    if (it.delivery && it.delivery.pickup === false) $('qoPickup').style.display = 'none';
+    try {
+      var saved = JSON.parse(localStorage.getItem('ferekan_buyer') || '{}');
+      if (saved.n) $('qoName').value = saved.n;
+      if (saved.p) $('qoPhone').value = saved.p;
+    } catch (e) { /* stockage indisponible */ }
+    totals();
+    $('qo').classList.add('on');
+    try { fbq('track', 'InitiateCheckout', { content_ids: [productId], value: it.price_xof, currency: 'XOF' }); } catch (e) { /* pixel */ }
+  }
+  function closeSheet() { if (!st.busy) $('qo').classList.remove('on'); }
+
+  buyBtn.addEventListener('click', function (ev) {
+    if (!window.QO || !window.QO.k) return; // infos pas encore chargées : on garde l'ancien chemin (app)
+    if (window.QO.item.stock === 0) return;
+    ev.preventDefault();
+    openSheet();
+  });
+  $('qoClose').onclick = closeSheet;
+  $('qoOkClose').onclick = function () { $('qo').classList.remove('on'); };
+  $('qo').addEventListener('click', function (e) { if (e.target === $('qo')) closeSheet(); });
+  $('qoMinus').onclick = function () { if (st.qty > 1) { st.qty--; $('qoQty').textContent = st.qty; totals(); } };
+  $('qoPlus').onclick = function () { if (st.qty < 20 && (it.stock == null || st.qty < it.stock)) { st.qty++; $('qoQty').textContent = st.qty; totals(); } };
+  [].forEach.call(document.querySelectorAll('#qoModes .mode'), function (b) {
+    b.onclick = function () {
+      st.mode = b.getAttribute('data-m');
+      [].forEach.call(document.querySelectorAll('#qoModes .mode'), function (x) { x.classList.toggle('on', x === b); });
+      $('qoAddrBox').style.display = st.mode === 'pickup' ? 'none' : 'block';
+      totals();
+    };
+  });
+  $('qoWrite').onclick = function () { $('qoAddr').style.display = 'block'; $('qoAddr').focus(); };
+
+  // Adresse en vocal (MediaRecorder) : appui = démarrer, nouvel appui = terminer
+  var canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  if (!canRec) { $('qoMic').style.display = 'none'; $('qoAddr').style.display = 'block'; }
+  var chunks = [], t0 = 0, timer = null;
+  $('qoMic').onclick = function () {
+    if (st.rec) { st.rec.stop(); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var type = MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
+      var rec;
+      try { rec = new MediaRecorder(stream, { mimeType: type }); } catch (e) { rec = new MediaRecorder(stream); type = rec.mimeType || type; }
+      chunks = []; t0 = Date.now(); st.rec = rec;
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        clearInterval(timer); st.rec = null; $('qoMic').classList.remove('rec');
+        var mime = (rec.mimeType || type).split(';')[0];
+        var blob = new Blob(chunks, { type: mime });
+        var ms = Date.now() - t0;
+        if (ms < 1200 || !blob.size) { $('qoMicT').textContent = 'Trop court · réessaie'; return; }
+        st.voice = { blob: blob, ms: Math.min(ms, 180000), mime: mime };
+        $('qoAudio').src = URL.createObjectURL(blob); $('qoAudio').style.display = 'block';
+        $('qoMicT').textContent = '✓ Adresse enregistrée';
+        $('qoMicS').textContent = 'Appuie pour recommencer';
+      };
+      rec.start();
+      $('qoMic').classList.add('rec');
+      $('qoMicT').textContent = '🔴 J’écoute… appuie pour finir';
+      timer = setInterval(function () {
+        var s2 = Math.round((Date.now() - t0) / 1000);
+        $('qoMicS').textContent = s2 + ' s';
+        if (s2 >= 90) rec.stop();
+      }, 500);
+    }).catch(function () {
+      $('qoMicT').textContent = 'Micro refusé';
+      $('qoMicS').textContent = 'Écris plutôt l’adresse ci-dessous';
+      $('qoAddr').style.display = 'block';
+    });
+  };
+
+  function api(path, opts) {
+    return fetch(SB_URL + path, opts).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { j = t; }
+        if (!r.ok) { var m = (j && (j.message || j.msg || j.error_description || j.error)) || ('Erreur ' + r.status); throw new Error(String(m)); }
+        return j;
+      });
+    });
+  }
+  // Session invitée : réutilisée si elle existe (même navigateur), sinon créée
+  function session(name, phone) {
+    var s0 = null;
+    try { s0 = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { s0 = null; }
+    var now = Math.floor(Date.now() / 1000);
+    if (s0 && s0.access_token && s0.expires_at > now + 60) return Promise.resolve(s0);
+    var save = function (s1) {
+      if (!s1 || !s1.access_token) throw new Error('Session impossible');
+      if (!s1.expires_at) s1.expires_at = now + (s1.expires_in || 3600);
+      try { localStorage.setItem(STORE, JSON.stringify(s1)); } catch (e) { /* navigation privée */ }
+      return s1;
+    };
+    var hdr = { apikey: K, 'Content-Type': 'application/json' };
+    var fresh = function () {
+      return api('/auth/v1/signup', { method: 'POST', headers: hdr, body: JSON.stringify({ data: { full_name: name, phone: phone } }) }).then(save);
+    };
+    if (s0 && s0.refresh_token) {
+      return api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: hdr, body: JSON.stringify({ refresh_token: s0.refresh_token }) })
+        .then(save).catch(fresh);
+    }
+    return fresh();
+  }
+
+  $('qoGo').onclick = function () {
+    if (st.busy) return;
+    err('');
+    ['qoName', 'qoPhone', 'qoAddr'].forEach(function (id) { $(id).classList.remove('bad'); });
+    var name = $('qoName').value.trim();
+    var phone = normPhone($('qoPhone').value);
+    var addr = $('qoAddr').value.trim();
+    if (name.length < 2) { $('qoName').classList.add('bad'); return err('👤 Écris ton prénom.'); }
+    if (!phone) { $('qoPhone').classList.add('bad'); return err('📞 Ton numéro n’est pas bon. Exemple : 76 12 34 56'); }
+    if (it.sizes && it.sizes.length && !st.size) return err('📏 Choisis une taille.');
+    if (it.colors && it.colors.length && !st.color) return err('🎨 Choisis une couleur.');
+    if (st.mode === 'delivery' && !st.voice && addr.length < 3) {
+      $('qoAddr').style.display = 'block'; $('qoAddr').classList.add('bad');
+      return err('📍 Dis ton adresse en vocal 🎙️ ou écris-la.');
+    }
+    try { localStorage.setItem('ferekan_buyer', JSON.stringify({ n: name, p: $('qoPhone').value.trim() })); } catch (e) { /* */ }
+    st.busy = true;
+    var go = $('qoGo'); go.disabled = true; go.textContent = 'Ta commande part… 📦';
+    var total = totals();
+    var sess, voicePath = null;
+    session(name, phone).then(function (s1) {
+      sess = s1;
+      var auth = { apikey: K, Authorization: 'Bearer ' + s1.access_token };
+      var uid = s1.user && s1.user.id;
+      var up = Promise.resolve();
+      if (st.voice && st.mode === 'delivery' && uid) {
+        var ext = st.voice.mime.indexOf('webm') >= 0 ? '.webm' : '.m4a';
+        var path = uid + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
+        up = fetch(SB_URL + '/storage/v1/object/order-voice/' + path, {
+          method: 'POST', headers: Object.assign({ 'Content-Type': st.voice.mime === 'audio/mp4' ? 'audio/mp4' : st.voice.mime, 'x-upsert': 'false' }, auth), body: st.voice.blob,
+        }).then(function (r) { if (r.ok) voicePath = path; }).catch(function () { /* l'adresse écrite ou l'appel du vendeur suffiront */ });
+      }
+      return up.then(function () {
+        var address = st.mode === 'pickup' ? '' : (addr.length >= 3 ? addr : (voicePath ? VOICE_ADDRESS : 'Le vendeur appelle pour l’adresse'));
+        return api('/rest/v1/rpc/place_order', {
+          method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, auth),
+          body: JSON.stringify({
+            p_shop: it.shop_id,
+            p_items: [{ product_id: productId, quantity: st.qty, size: st.size, color: st.color }],
+            p_payment_method: 'cash_on_delivery', p_address: address, p_phone: phone, p_delivery_mode: st.mode,
+          }),
+        });
+      }).then(function (orderId) {
+        orderId = typeof orderId === 'string' ? orderId : (orderId && orderId.place_order) || orderId;
+        var auth2 = { apikey: K, Authorization: 'Bearer ' + sess.access_token, 'Content-Type': 'application/json' };
+        if (voicePath) api('/rest/v1/rpc/set_order_voice', { method: 'POST', headers: auth2, body: JSON.stringify({ p_order: orderId, p_path: voicePath, p_ms: Math.round(st.voice.ms) }) }).catch(function () {});
+        if (refCode) api('/rest/v1/rpc/status_attribute', { method: 'POST', headers: auth2, body: JSON.stringify({ p_code: refCode, p_kind: 'order', p_ref: orderId }) }).catch(function () {});
+        // Achat : pixel + API Conversions (même identifiant pour éviter le double comptage)
+        var eid = 'Purchase-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+        try { fbq('track', 'Purchase', { value: total, currency: 'XOF', content_type: 'product', content_ids: [productId] }, { eventID: eid }); } catch (e) { /* */ }
+        var ck = function (n) { var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : undefined; };
+        fetch(SB_URL + '/functions/v1/meta-events', { method: 'POST', headers: auth2, body: JSON.stringify({ event: 'Purchase', event_id: eid, url: location.href, fbp: ck('_fbp'), fbc: ck('_fbc'), order_ids: [orderId] }) }).catch(function () {});
+        var pretty = phone.replace(/^223(?=\d{8}$)/, '').replace(/(\d{2})(?=\d)/g, '$1 ');
+        $('qoOkText').innerHTML = '📦 ' + it.title.replace(/[<>&]/g, '') + ' × ' + st.qty + ' · <b>' + fcfa(total) + '</b><br>' +
+          (st.mode === 'pickup' ? '🏪 Tu viens chercher à la boutique' : '🚚 Livraison · tu paies à la réception') +
+          '<br><br>📞 Le vendeur va t’appeler au <b>' + pretty + '</b> pour confirmer.';
+        $('qoOkApp').href = new URL('../app/orders', location.href).href;
+        $('qoForm').style.display = 'none'; $('qoOk').style.display = 'block';
+        $('qoSheet').scrollTop = 0;
+      });
+    }).catch(function (e) {
+      var m = String((e && e.message) || '');
+      if (/database error/i.test(m)) m = 'Ce numéro a déjà un compte Ferekan. Utilise « Poser une question au vendeur » ou connecte-toi dans l’app.';
+      else if (/rate limit|too many/i.test(m)) m = 'Trop de tentatives. Réessaie dans quelques minutes.';
+      else if (/Failed to fetch|NetworkError|Load failed/i.test(m)) m = 'Pas de connexion. Vérifie ton réseau et réessaie.';
+      err(m || 'Commande impossible pour l’instant. Réessaie.');
+    }).then(function () {
+      st.busy = false; go.disabled = false; if ($('qoOk').style.display !== 'block') totals();
+    });
+  };
+})();
 </script>
 </body>
 </html>
