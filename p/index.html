@@ -174,7 +174,7 @@ fbq('init','1648918213696790');fbq('track','PageView');
         <div class="alt">ou <a id="qoWrite">écrire l’adresse</a></div>
         <textarea id="qoAddr" placeholder="Quartier, rue, repère (ex. près de la pharmacie…)" maxlength="300" style="display:none;margin-top:8px"></textarea>
       </div>
-      <div class="tot"><div><span>Article(s)</span><span id="qoSub"></span></div><div id="qoFeeRow"><span>🚚 Livraison</span><span id="qoFee"></span></div><div class="big"><span>Total</span><span id="qoTotal"></span></div></div>
+      <div class="tot"><div><span>Article(s)</span><span id="qoSub"></span></div><div id="qoFeeRow"><span id="qoFeeLabel">🚚 Livraison</span><span id="qoFee"></span></div><div class="big"><span>Total</span><span id="qoTotal"></span></div></div>
       <div class="err" id="qoErr" style="display:none"></div>
       <button class="go" id="qoGo">✅ Commander · payer à la livraison</button>
       <div class="small">Pas besoin de compte. Le vendeur t’appelle pour confirmer.</div>
@@ -182,6 +182,7 @@ fbq('init','1648918213696790');fbq('track','PageView');
     <div class="ok" id="qoOk" style="display:none">
       <div class="c">🎉</div><h3>Commande envoyée !</h3>
       <p id="qoOkText"></p>
+      <button class="btn" id="qoLoc" style="margin-top:14px;display:none;border:1.5px solid #0E9F6E;background:#F0FAF5;color:#057A55;font-weight:800">📍 Envoyer ma position (facultatif)</button>
       <a class="btn primary" id="qoOkApp" style="margin-top:14px">Suivre ma commande</a>
       <button class="x" id="qoOkClose" style="margin-top:8px;font-size:15px;font-weight:700">Fermer</button>
     </div>
@@ -252,7 +253,7 @@ fbq('init','1648918213696790');fbq('track','PageView');
     if (!b) { b = document.createElement('pre'); b.id = 'dbg'; b.style.cssText = 'white-space:pre-wrap;font-size:12px;background:#14181F;color:#FDE7C8;padding:10px;margin:10px;border-radius:10px'; document.body.appendChild(b); }
     b.textContent += msg + '\n';
   } : null;
-  if (dbg) dbg('Version page : 2026-12-03a · ' + SB_URL.replace(/^https:\/\//, '') + ' · clé ' + SB_KEY.slice(0, 14) + '…');
+  if (dbg) dbg('Version page : 2026-12-04a · ' + SB_URL.replace(/^https:\/\//, '') + ' · clé ' + SB_KEY.slice(0, 14) + '…');
   function sbHeaders(extra) {
     var h = { apikey: SB_KEY };
     if (/^eyJ/.test(SB_KEY)) h.Authorization = 'Bearer ' + SB_KEY;
@@ -542,6 +543,7 @@ fbq('init','1648918213696790');fbq('track','PageView');
     chips('qoSizesBox', 'qoSizes', it.sizes, 'size');
     chips('qoColorsBox', 'qoColors', it.colors, 'color');
     if (it.delivery && it.delivery.pickup === false) $('qoPickup').style.display = 'none';
+    if (it.delivery && it.delivery.ferekan) $('qoFeeLabel').textContent = '🛵 Livré par Ferekan';
     try {
       var saved = JSON.parse(localStorage.getItem('ferekan_buyer') || '{}');
       if (saved.n) $('qoName').value = saved.n;
@@ -699,9 +701,22 @@ fbq('init','1648918213696790');fbq('track','PageView');
         fetch(SB_URL + '/functions/v1/meta-events', { method: 'POST', headers: auth2, body: JSON.stringify({ event: 'Purchase', event_id: eid, url: location.href, fbp: ck('_fbp'), fbc: ck('_fbc'), order_ids: [orderId] }) }).catch(function () {});
         var pretty = phone.replace(/^223(?=\d{8}$)/, '').replace(/(\d{2})(?=\d)/g, '$1 ');
         $('qoOkText').innerHTML = '📦 ' + it.title.replace(/[<>&]/g, '') + ' × ' + st.qty + ' · <b>' + fcfa(total) + '</b><br>' +
-          (st.mode === 'pickup' ? '🏪 Tu viens chercher à la boutique' : '🚚 Livraison · tu paies à la réception') +
+          (st.mode === 'pickup' ? '🏪 Tu viens chercher à la boutique' : ((it.delivery && it.delivery.ferekan) ? '🛵 Livré par Ferekan · tu paies le livreur à la réception' : '🚚 Livraison · tu paies à la réception')) +
           '<br><br>📞 Le vendeur va t’appeler au <b>' + pretty + '</b> pour confirmer.';
         $('qoOkApp').href = new URL('../app/orders', location.href).href;
+        // Position GPS facultative : aide le livreur à trouver le client
+        var loc = $('qoLoc');
+        if (st.mode === 'delivery' && navigator.geolocation) {
+          loc.style.display = 'block';
+          loc.onclick = function () {
+            loc.disabled = true; loc.textContent = 'Position en cours…';
+            navigator.geolocation.getCurrentPosition(function (pos) {
+              api('/rest/v1/rpc/set_order_location', { method: 'POST', headers: auth2, body: JSON.stringify({ p_order: orderId, p_lat: pos.coords.latitude, p_lng: pos.coords.longitude }) })
+                .then(function () { loc.textContent = '📍 Position envoyée ✓'; })
+                .catch(function () { loc.disabled = false; loc.textContent = '📍 Réessayer'; });
+            }, function () { loc.disabled = false; loc.textContent = '📍 Réessayer (autorise la position)'; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+          };
+        }
         $('qoForm').style.display = 'none'; $('qoOk').style.display = 'block';
         $('qoSheet').scrollTop = 0;
       });
