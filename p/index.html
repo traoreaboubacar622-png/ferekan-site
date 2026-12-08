@@ -132,7 +132,13 @@ fbq('init','1648918213696790');fbq('track','PageView');
   <div class="body">
     <h1 id="title">Produit</h1>
     <div class="price" id="price"></div>
+    <div id="flash" style="display:none;margin:6px 0 2px"><s id="flashWas" style="color:#6B7280;font-weight:600"></s> <span style="background:#FDE2E3;color:#B4232A;font-weight:800;border-radius:999px;padding:2px 9px;font-size:13px" id="flashPct"></span>
+      <div id="flashLeft" style="margin-top:8px;background:#14181F;color:#fff;border-radius:10px;padding:8px 10px;text-align:center;font-weight:800;font-size:14px"></div></div>
     <div class="shop" id="shop"></div>
+    <div id="dig" style="display:none;margin-top:12px">
+      <div id="digPrevWrap" style="display:none"><b style="font-size:15px">👀 Aperçu gratuit</b><div id="digPrev" style="display:flex;gap:6px;margin:8px 0 12px"></div></div>
+      <div id="digOutWrap" style="display:none"><b style="font-size:15px">📋 Ce que tu vas apprendre</b><ul id="digOut" style="margin:6px 0 0 0;padding-left:0;list-style:none;line-height:1.6"></ul></div>
+    </div>
   </div>
   <div id="shopView">
     <div class="hero">
@@ -204,6 +210,10 @@ fbq('init','1648918213696790');fbq('track','PageView');
   var shopName = q.get('n') || '';
   var img = q.get('i') || '';
   var shopId = (q.get('shop') || '').replace(/[^a-zA-Z0-9-]/g, '');
+  // Lien suivi : partage du vendeur (s=share) ou affilié (aff=CODE)
+  var shareSrc = (q.get('s') || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 20);
+  var affCode = (q.get('aff') || '').replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 12);
+  var trackQ = (shareSrc ? '&s=' + shareSrc : '') + (affCode ? '&aff=' + affCode : '');
   var productId = (q.get('product') || '').replace(/[^a-zA-Z0-9-]/g, '');
   // Service (coiffure, couture…) : prix « à partir de » ou « sur devis », bouton « Réserver »
   var serviceId = (q.get('service') || '').replace(/[^a-zA-Z0-9-]/g, '');
@@ -253,7 +263,7 @@ fbq('init','1648918213696790');fbq('track','PageView');
     if (!b) { b = document.createElement('pre'); b.id = 'dbg'; b.style.cssText = 'white-space:pre-wrap;font-size:12px;background:#14181F;color:#FDE7C8;padding:10px;margin:10px;border-radius:10px'; document.body.appendChild(b); }
     b.textContent += msg + '\n';
   } : null;
-  if (dbg) dbg('Version page : 2026-12-04a · ' + SB_URL.replace(/^https:\/\//, '') + ' · clé ' + SB_KEY.slice(0, 14) + '…');
+  if (dbg) dbg('Version page : 2026-12-07a · ' + SB_URL.replace(/^https:\/\//, '') + ' · clé ' + SB_KEY.slice(0, 14) + '…');
   function sbHeaders(extra) {
     var h = { apikey: SB_KEY };
     if (/^eyJ/.test(SB_KEY)) h.Authorization = 'Bearer ' + SB_KEY;
@@ -295,7 +305,7 @@ fbq('init','1648918213696790');fbq('track','PageView');
       label.textContent = 'Ouverture de WhatsApp…';
       try { fbq('track', 'Contact', { content_ids: [productId || serviceId] }); } catch (e) { /* pixel bloqué */ }
       var boostId = (q.get('utm_campaign') || '').replace(/[^0-9a-f-]/gi, '').slice(0, 36);
-      var params = 'contact=' + (serviceId ? 'service' : 'product') + '&id=' + (productId || serviceId) + (boostId ? '&b=' + boostId : '');
+      var params = 'contact=' + (serviceId ? 'service' : 'product') + '&id=' + (productId || serviceId) + (boostId ? '&b=' + boostId : '') + (shareSrc ? '&s=' + shareSrc : '');
       fetch(SB_URL + '/functions/v1/public-preview?' + params).then(function (r) { return r.ok ? r.json() : {}; }).then(function (r) {
         busy = false;
         label.textContent = 'Discuter sur WhatsApp';
@@ -306,7 +316,7 @@ fbq('init','1648918213696790');fbq('track','PageView');
   }
 
   if (productId || serviceId) {
-    preview(serviceId ? 'service=' + serviceId : 'product=' + productId).then(function (res) {
+    preview(serviceId ? 'service=' + serviceId : 'product=' + productId + trackQ).then(function (res) {
       var x = res && res.item;
       if (!x) return;
       // Commande rapide sur cette page (sans charger l'app) : données + clé publique
@@ -318,10 +328,50 @@ fbq('init','1648918213696790');fbq('track','PageView');
       var shopName2 = x.shops && x.shops.name;
       fill(x.title, priceText, shopName2 ? (serviceId ? 'Proposé par ' : 'Vendu par ') + shopName2 : '', x.photos || []);
       if (x.wa) showWhatsApp(shopName2);
+      // Vente flash : prix barré + compte à rebours
+      if (x.flash && x.flash.was > x.price_xof) {
+        document.getElementById('flash').style.display = 'block';
+        document.getElementById('flashWas').textContent = Number(x.flash.was).toLocaleString('fr-FR') + ' FCFA';
+        document.getElementById('flashPct').textContent = '⚡ -' + Math.round((1 - x.price_xof / x.flash.was) * 100) + ' %';
+        var endsAt = Date.parse(x.flash.ends);
+        var tick = function () {
+          var ms = endsAt - Date.now();
+          if (ms <= 0) { document.getElementById('flashLeft').textContent = 'Offre terminée'; return; }
+          var d = Math.floor(ms / 86400000), h = Math.floor(ms / 3600000) % 24, m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60;
+          document.getElementById('flashLeft').textContent = '⏳ Se termine dans ' + (d ? d + ' j ' : '') + h + ' h ' + (m < 10 ? '0' : '') + m + ' min ' + (sec < 10 ? '0' : '') + sec + ' s';
+          setTimeout(tick, 1000);
+        };
+        tick();
+      }
+      // Produit digital : aperçu gratuit + sommaire
+      if (x.kind === 'digital' && ((x.preview && x.preview.length) || (x.outline && x.outline.length))) {
+        document.getElementById('dig').style.display = 'block';
+        if (x.preview && x.preview.length) {
+          document.getElementById('digPrevWrap').style.display = 'block';
+          var pv = document.getElementById('digPrev');
+          x.preview.slice(0, 3).forEach(function (u) {
+            if (!isImage(u)) return;
+            var im = document.createElement('img'); im.src = u; im.alt = 'Page';
+            im.style.cssText = 'flex:1;min-width:0;height:150px;object-fit:cover;object-position:top;border:1.5px solid #E4E7EB;border-radius:8px';
+            pv.appendChild(im);
+          });
+          if (x.pages && x.pages > x.preview.length) {
+            var more = document.createElement('div');
+            more.style.cssText = 'flex:1;height:150px;border-radius:8px;background:#F4F6F8;display:flex;align-items:center;justify-content:center;font-weight:800;color:#0B6E4F;text-align:center';
+            more.textContent = '🔒 +' + (x.pages - x.preview.length) + ' pages';
+            pv.appendChild(more);
+          }
+        }
+        if (x.outline && x.outline.length) {
+          document.getElementById('digOutWrap').style.display = 'block';
+          var ul = document.getElementById('digOut');
+          x.outline.slice(0, 8).forEach(function (t) { var li = document.createElement('li'); li.textContent = '✅ ' + t; ul.appendChild(li); });
+        }
+      }
       // Produit digital (ebook, formation…) : achat immédiat sur la version web (jamais dans l'app Android)
       if (productId && x.kind === 'digital') {
         var b = document.getElementById('buy');
-        b.href = new URL('../app/product/' + productId + '?commander=1' + (refCode ? '&ref=' + refCode : ''), location.href).href;
+        b.href = new URL('../app/product/' + productId + '?commander=1' + (refCode ? '&ref=' + refCode : '') + (affCode ? '&aff=' + affCode : ''), location.href).href;
         b.textContent = '⚡ Acheter et télécharger';
         var bn = document.getElementById('buynote');
         bn.textContent = 'Paiement Orange Money · fichier reçu tout de suite';
@@ -693,6 +743,7 @@ fbq('init','1648918213696790');fbq('track','PageView');
         orderId = typeof orderId === 'string' ? orderId : (orderId && orderId.place_order) || orderId;
         var auth2 = { apikey: K, Authorization: 'Bearer ' + sess.access_token, 'Content-Type': 'application/json' };
         if (voicePath) api('/rest/v1/rpc/set_order_voice', { method: 'POST', headers: auth2, body: JSON.stringify({ p_order: orderId, p_path: voicePath, p_ms: Math.round(st.voice.ms) }) }).catch(function () {});
+        if (shareSrc) api('/rest/v1/rpc/order_set_ref', { method: 'POST', headers: auth2, body: JSON.stringify({ p_order: orderId, p_source: shareSrc }) }).catch(function () {});
         if (refCode) api('/rest/v1/rpc/status_attribute', { method: 'POST', headers: auth2, body: JSON.stringify({ p_code: refCode, p_kind: 'order', p_ref: orderId }) }).catch(function () {});
         // Achat : pixel + API Conversions (même identifiant pour éviter le double comptage)
         var eid = 'Purchase-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
